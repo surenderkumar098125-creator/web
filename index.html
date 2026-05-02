@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anushka AI | Terminal</title>
+    
+    <!-- External Libs -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;400;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body, html {
+            margin: 0; padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            height: 100%; overflow: hidden;
+        }
+
+        /* Mast Background Logic */
+        .bg-wrapper {
+            position: fixed; inset: 0; z-index: -1;
+            background: url('https://i.ibb.co/Fk456M8j/your-image.jpg') no-repeat center center/cover;
+            filter: blur(15px) brightness(0.4);
+            transform: scale(1.1);
+        }
+        .bg-overlay {
+            position: fixed; inset: 0; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.05) 0%, transparent 80%);
+            animation: pulseBg 8s infinite alternate;
+        }
+        @keyframes pulseBg {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        /* Glass UI */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+        }
+
+        /* Buttons Styling */
+        .btn-primary {
+            background: #fff; color: #000;
+            padding: 18px; border-radius: 20px;
+            font-weight: 800; font-size: 14px;
+            letter-spacing: 1px; transition: 0.3s;
+            box-shadow: 0 10px 30px rgba(255,255,255,0.1);
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 18px; border-radius: 20px;
+            font-weight: 600; color: #fff;
+            transition: 0.3s;
+        }
+
+        #chat-content::-webkit-scrollbar { width: 0px; }
+        .typing::after { content: '|'; animation: blink 0.7s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <div class="bg-wrapper"></div>
+    <div class="bg-overlay"></div>
+
+    <!-- Main Container -->
+    <div class="w-full max-w-sm md:max-w-md px-6 relative z-10">
+        
+        <!-- INTRO SCREEN -->
+        <div id="intro-screen" class="text-center">
+            <h1 id="main-logo" class="text-8xl font-extralight tracking-tighter mb-2">AI</h1>
+            <p id="sub-text" class="text-[10px] tracking-[0.8em] text-white/30 uppercase mb-16">Neural Interface</p>
+
+            <div id="btn-group" class="flex flex-col gap-4">
+                <!-- Chat First as requested -->
+                <button onclick="openChat()" class="btn-primary active:scale-95">
+                    START NEURAL CHAT
+                </button>
+                
+                <!-- Contact Later -->
+                <a href="https://wa.me/919812577774?text=Hii" target="_blank" class="btn-secondary text-center active:scale-95">
+                    WHATSAPP CONTACT
+                </a>
+            </div>
+        </div>
+
+        <!-- CHAT SCREEN -->
+        <div id="chat-screen" class="glass h-[580px] flex flex-col hidden overflow-hidden shadow-2xl">
+            <div class="p-5 border-b border-white/5 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                    <span class="text-[10px] font-bold tracking-[0.3em] opacity-40 uppercase">Anushka_Online</span>
+                </div>
+                <button onclick="closeChat()" class="text-[10px] text-white/20 hover:text-white uppercase font-bold tracking-widest">Exit</button>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="chat-content" class="flex-1 overflow-y-auto p-6 space-y-6 text-sm">
+                <div class="bg-white/5 p-4 rounded-2xl rounded-tl-none border border-white/5 text-white/70 max-w-[90%]">
+                    Hii! ✨ Batao kya haal chaal? Kuch help chahiye? 😎
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 bg-black/30 border-t border-white/5">
+                <div class="relative flex items-center">
+                    <input type="text" id="user-input" placeholder="Anushka se kuch pucho..." 
+                           class="w-full bg-white/5 border border-white/10 outline-none rounded-xl py-4 px-5 text-sm focus:border-white/30 text-white">
+                    <button onclick="sendToGroq()" class="absolute right-4 text-white font-bold opacity-40 hover:opacity-100 transition-all">SEND</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_KEY = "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";
+        const MODEL = "llama-3.3-70b-versatile";
+        let memory = [];
+
+        // GSAP Entrance Animations
+        gsap.from("#main-logo", { y: 50, opacity: 0, duration: 1.2, ease: "power4.out" });
+        gsap.from("#sub-text", { opacity: 0, delay: 0.5, duration: 1 });
+        gsap.from("#btn-group", { y: 30, opacity: 0, delay: 0.8, duration: 1, ease: "back.out(1.7)" });
+
+        function openChat() {
+            gsap.to("#intro-screen", { opacity: 0, y: -20, duration: 0.5, onComplete: () => {
+                document.getElementById('intro-screen').classList.add('hidden');
+                document.getElementById('chat-screen').classList.remove('hidden');
+                gsap.from("#chat-screen", { opacity: 0, scale: 0.9, duration: 0.5, ease: "power3.out" });
+            }});
+        }
+
+        function closeChat() {
+            gsap.to("#chat-screen", { opacity: 0, scale: 0.9, duration: 0.4, onComplete: () => {
+                location.reload();
+            }});
+        }
+
+        async function sendToGroq() {
+            const input = document.getElementById('user-input');
+            const box = document.getElementById('chat-content');
+            const text = input.value.trim();
+            if(!text) return;
+
+            // Display User Message
+            box.innerHTML += `<div class="flex justify-end"><div class="bg-white text-black p-3 px-5 rounded-2xl rounded-tr-none text-sm font-bold shadow-lg">${text}</div></div>`;
+            input.value = "";
+            box.scrollTop = box.scrollHeight;
+
+            // Loader
+            const loader = document.createElement('div');
+            loader.className = "text-white/20 text-[10px] animate-pulse italic";
+            loader.innerText = "Anushka is typing...";
+            box.appendChild(loader);
+
+            try {
+                const prompt = `You are Anushka, a 16-year-old Indian school girl. You study at GMSSSS Sampla School. You are classmates with Jayank and Bhavishya. Talk in natural Hinglish like real WhatsApp chats. Be friendly, playful, emotional, thodi teasing, caring. Reply clearly and sensibly. No weird or broken sentences. Keep replies short (8-18 words). Use emojis sometimes 😉🥺✨ but not always. If asked about age, school, classmates or personal details, answer consistently. Always sound like a normal human classmate chatting.`;
+
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [{ role: "system", content: prompt }, ...memory, { role: "user", content: text }],
+                        temperature: 0.8
+                    })
+                });
+
+                const data = await res.json();
+                const reply = data.choices[0].message.content;
+                loader.remove();
+
+                const aiMsg = document.createElement('div');
+                aiMsg.className = "bg-white/5 p-4 rounded-2xl rounded-tl-none border border-white/5 text-white/90 max-w-[90%] typing";
+                box.appendChild(aiMsg);
+
+                // Typing Anim
+                let i = 0;
+                let timer = setInterval(() => {
+                    aiMsg.innerHTML += reply.charAt(i);
+                    i++;
+                    box.scrollTop = box.scrollHeight;
+                    if(i >= reply.length) {
+                        clearInterval(timer);
+                        aiMsg.classList.remove('typing');
+                    }
+                }, 25);
+
+                memory.push({ role: "user", content: text }, { role: "assistant", content: reply });
+                if(memory.length > 10) memory.shift();
+
+            } catch (err) {
+                loader.innerText = "Network slow hai... firse bol na 🥺";
+            }
+        }
+
+        document.getElementById('user-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendToGroq(); });
+    </script>
+</body>
+</html>
